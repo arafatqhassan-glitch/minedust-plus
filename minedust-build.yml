@@ -24,20 +24,32 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
-      - name: Install SDK
+      - name: Install Android SDK
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Add icon if supplied
+      - name: Prepare launcher icon (icon.png supported)
         run: |
+          python -m pip install Pillow
+          mkdir -p android/app/src/main/res/drawable-nodpi
           if [ -f icon.png ]; then
-            mkdir -p android/app/src/main/res/drawable-nodpi
             cp icon.png android/app/src/main/res/drawable-nodpi/icon.png
+          else
+            python - <<'PY'
+          from PIL import Image, ImageDraw
+          im=Image.new('RGBA',(512,512),(24,31,48,255))
+          d=ImageDraw.Draw(im)
+          d.rounded_rectangle((60,60,452,452),radius=90,fill=(65,155,220,255))
+          d.rectangle((110,250,402,402),fill=(66,155,83,255))
+          d.rectangle((160,180,280,300),fill=(215,175,105,255))
+          d.rectangle((280,120,400,240),fill=(235,205,135,255))
+          im.save('android/app/src/main/res/drawable-nodpi/icon.png')
+          PY
           fi
-      - name: Build APK for selected ABI
+      - name: Build APK for selected architecture
         env:
           TARGET_ABI: ${{ matrix.abi }}
         run: gradle --no-daemon --stacktrace assembleDebug
@@ -52,7 +64,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  bundle-artifacts:
+  package:
     needs: build
     runs-on: ubuntu-22.04
     steps:
