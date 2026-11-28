@@ -1,4 +1,4 @@
-name: MineDust Plus APK builds
+name: android
 
 on:
   workflow_dispatch:
