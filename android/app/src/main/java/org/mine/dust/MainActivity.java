@@ -3,6 +3,7 @@ package org.mine.dust;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -12,6 +13,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ServiceWorkerController;
 
 public final class MainActivity extends Activity {
     private WebView webView;
@@ -28,6 +30,14 @@ public final class MainActivity extends Activity {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
 
+        // Ask WebView and service workers to fetch current website files rather than
+        // reusing stale HTTP cache entries from an earlier client session.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ServiceWorkerController.getInstance()
+                    .getServiceWorkerWebSettings()
+                    .setCacheMode(WebSettings.LOAD_NO_CACHE);
+        }
+
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -37,6 +47,9 @@ public final class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.clearCache(true);
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -48,11 +61,10 @@ public final class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
-        if (savedInstanceState == null) {
-            webView.loadUrl(GAME_URL);
-        } else {
-            webView.restoreState(savedInstanceState);
-        }
+
+        // Always open the live website afresh. The timestamp also prevents a cached
+        // copy of the website's entry page from being reused by an intermediary.
+        webView.loadUrl(GAME_URL + "?client_refresh=" + System.currentTimeMillis());
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
