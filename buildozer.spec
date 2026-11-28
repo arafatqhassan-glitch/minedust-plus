@@ -3,8 +3,8 @@
 title = minedust-plus
 package.name = dust
 package.domain = org.mine
-source.dir = .
-source.include_exts = py,png,jpg,kv,atlas
+source.dir = scripts
+source.include_exts = py,html,png,jpg,kv,atlas
 version = 1.0.0
 requirements = python3,kivy,pyjnius
 orientation = landscape
