@@ -52,6 +52,35 @@ public final class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+
+                // A service worker can serve stale app bundles even when WebView's
+                // normal HTTP cache is disabled. On the first website load, remove
+                // its registrations and CacheStorage, then reload once from network.
+                if (url != null && url.startsWith(GAME_URL)
+                        && !url.contains("client_cache_cleaned=1")) {
+                    String cleanupAndReload =
+                            "(async function() {" +
+                            "try {" +
+                            "if ('serviceWorker' in navigator) {" +
+                            "const registrations = await navigator.serviceWorker.getRegistrations();" +
+                            "await Promise.all(registrations.map(r => r.unregister()));" +
+                            "}" +
+                            "if (window.caches && caches.keys) {" +
+                            "const keys = await caches.keys();" +
+                            "await Promise.all(keys.map(k => caches.delete(k)));" +
+                            "}" +
+                            "} catch (e) {}" +
+                            "const next = new URL(location.href);" +
+                            "next.searchParams.set('client_cache_cleaned', '1');" +
+                            "location.replace(next.toString());" +
+                            "})();";
+                    view.evaluateJavascript(cleanupAndReload, null);
+                }
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     view.stopLoading();
