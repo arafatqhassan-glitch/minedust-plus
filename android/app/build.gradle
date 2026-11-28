@@ -1,4 +1,18 @@
 plugins { id 'com.android.application' }
+
+def versionFile = rootProject.file("../VERSION")
+if (!versionFile.isFile()) {
+    throw new GradleException("Missing root VERSION file: ${versionFile}")
+}
+def appVersion = versionFile.getText("UTF-8").trim()
+def versionParts = appVersion.tokenize(".")
+if (versionParts.size() != 3 || versionParts.any { !it.isInteger() }) {
+    throw new GradleException("VERSION must use MAJOR.MINOR.PATCH, for example 1.0.0")
+}
+def appVersionCode = versionParts[0].toInteger() * 1000000 +
+        versionParts[1].toInteger() * 1000 +
+        versionParts[2].toInteger()
+
 android {
  namespace 'org.mine.dust'
  compileSdk 35
@@ -6,8 +20,8 @@ android {
   applicationId 'org.mine.dust'
   minSdk 23
   targetSdk 28
-  versionCode 1
-  versionName '1.0.0'
+  versionCode appVersionCode
+  versionName appVersion
   ndk { abiFilters System.getenv('TARGET_ABI') ?: 'arm64-v8a' }
  }
  buildTypes { debug { minifyEnabled false } }
