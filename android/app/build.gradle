@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'org.mine.dust'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'org.mine.dust'
+  minSdk 23
+  targetSdk 28
+  versionCode 1
+  versionName '1.0.0'
+  ndk { abiFilters System.getenv('TARGET_ABI') ?: 'arm64-v8a' }
+ }
+ buildTypes { debug { minifyEnabled false } }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
