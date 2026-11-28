@@ -1,0 +1,112 @@
+name: MineDust Plus APK builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "icon.png"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build APK (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Prepare launcher mipmap PNGs
+        run: |
+          python -m pip install --user Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          source = Path("icon.png")
+          if source.is_file():
+              image = Image.open(source).convert("RGBA")
+          else:
+              image = Image.new("RGBA", (512, 512), (24, 31, 48, 255))
+              draw = ImageDraw.Draw(image)
+              draw.rounded_rectangle((60, 60, 452, 452), radius=90, fill=(65, 155, 220, 255))
+              draw.rectangle((110, 250, 402, 402), fill=(66, 155, 83, 255))
+              draw.rectangle((160, 180, 280, 300), fill=(215, 175, 105, 255))
+              draw.rectangle((280, 120, 400, 240), fill=(235, 205, 135, 255))
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, size in sizes.items():
+              out = Path("android/app/src/main/res") / folder / "ic_launcher.png"
+              out.parent.mkdir(parents=True, exist_ok=True)
+              image.resize((size, size), Image.Resampling.LANCZOS).save(out, "PNG")
+          PY
+
+      - name: Build APK for ABI
+        env:
+          TARGET_ABI: ${{ matrix.abi }}
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Rename APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/debug/app-debug.apk "output/minedust-plus-${{ matrix.abi }}.apk"
+
+      - name: Upload ABI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: minedust-plus-${{ matrix.abi }}
+          path: output/minedust-plus-${{ matrix.abi }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  collect:
+    name: Collect all APKs
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: minedust-plus-*
+          path: apks
+          merge-multiple: true
+
+      - name: Upload combined APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: minedust-plus-all-apks
+          path: apks/*.apk
+          if-no-files-found: error
+          retention-days: 30
