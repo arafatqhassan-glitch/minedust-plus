@@ -3,7 +3,7 @@ name: MineDust Plus Android APKs
 on:
   workflow_dispatch:
   push:
-    branches: [android-client]
+    branches: [main]
     paths: ["android/**", "icon.png", "minedust-build.yml"]
 
 permissions:
