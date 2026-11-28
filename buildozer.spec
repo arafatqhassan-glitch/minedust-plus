@@ -1,8 +1,8 @@
 [app]
 
 title = minedust-plus
-package.name = minedust
-package.domain = org.mine.dust
+package.name = dust
+package.domain = org.mine
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 1.0.0
