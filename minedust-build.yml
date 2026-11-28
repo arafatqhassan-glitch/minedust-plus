@@ -34,10 +34,10 @@ jobs:
       - name: Prepare launcher icon (icon.png supported)
         run: |
           python -m pip install Pillow
-          mkdir -p android/app/src/main/res/drawable-nodpi
+          mkdir -p android/app/src/main/res/mipmap-mdpi
           if [ -f icon.png ]; then
-            cp icon.png android/app/src/main/res/drawable-nodpi/icon.png
-          else
+            cp icon.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          elif [ ! -f android/app/src/main/res/mipmap-mdpi/ic_launcher.png ]; then
             python - <<'PY'
           from PIL import Image, ImageDraw
           im=Image.new('RGBA',(512,512),(24,31,48,255))
@@ -46,7 +46,7 @@ jobs:
           d.rectangle((110,250,402,402),fill=(66,155,83,255))
           d.rectangle((160,180,280,300),fill=(215,175,105,255))
           d.rectangle((280,120,400,240),fill=(235,205,135,255))
-          im.save('android/app/src/main/res/drawable-nodpi/icon.png')
+          im.save('android/app/src/main/res/mipmap-mdpi/ic_launcher.png')
           PY
           fi
       - name: Build APK for selected architecture
