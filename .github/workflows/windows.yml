@@ -1,0 +1,59 @@
+name: windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/windows_launcher.py"
+      - "logo.png"
+      - "VERSION"
+      - ".github/workflows/windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64 client
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install Windows client dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pywebview pyinstaller pillow
+
+      - name: Prepare app icon
+        run: |
+          python -c "from PIL import Image; Image.open('logo.png').convert('RGBA').save('minedust-plus.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])"
+
+      - name: Build 64-bit executable
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name minedust-plus-win64 --icon minedust-plus.ico --collect-all webview --hidden-import webview.platforms.edgechromium scripts/windows_launcher.py
+
+      - name: Package exact Windows release ZIP
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item dist/minedust-plus-win64.exe release/minedust-plus-win64.exe
+          Compress-Archive -Path release/minedust-plus-win64.exe -DestinationPath minedust-plus-win64.zip -Force
+          if ((Get-ChildItem release -File).Count -ne 1) { throw "Release folder must contain exactly one executable." }
+          if (!(Test-Path minedust-plus-win64.zip)) { throw "ZIP was not created." }
+        shell: pwsh
+
+      - name: Upload Windows ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: minedust-plus-win64
+          path: minedust-plus-win64.zip
+          if-no-files-found: error
+          retention-days: 30
