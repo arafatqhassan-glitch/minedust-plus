@@ -41,19 +41,16 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name minedust-plus-win64 --icon minedust-plus.ico --collect-all webview --hidden-import webview.platforms.edgechromium scripts/windows_launcher.py
 
-      - name: Package exact Windows release ZIP
+      - name: Verify executable
         run: |
-          New-Item -ItemType Directory -Force -Path release | Out-Null
-          Copy-Item dist/minedust-plus-win64.exe release/minedust-plus-win64.exe
-          Compress-Archive -Path release/minedust-plus-win64.exe -DestinationPath minedust-plus-win64.zip -Force
-          if ((Get-ChildItem release -File).Count -ne 1) { throw "Release folder must contain exactly one executable." }
-          if (!(Test-Path minedust-plus-win64.zip)) { throw "ZIP was not created." }
+          if (!(Test-Path dist/minedust-plus-win64.exe)) { throw "Executable was not built." }
+          if ((Get-Item dist/minedust-plus-win64.exe).Length -le 0) { throw "Executable is empty." }
         shell: pwsh
 
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@v4
         with:
           name: minedust-plus-win64
-          path: minedust-plus-win64.zip
+          path: dist/minedust-plus-win64.exe
           if-no-files-found: error
           retention-days: 30
