@@ -135,7 +135,7 @@ input[type=range]{width:100%;margin:16px 0 0;accent-color:#d0d3d8}select{margin-
     <div class="modal-head"><h2>Settings</h2><button class="close" onclick="closeSettings()">×</button></div>
     <div class="setting">
       <label for="zoom">WebView zoom <span id="zoomValue">100%</span></label>
-      <input id="zoom" type="range" min="80" max="125" step="5" value="100" oninput="document.getElementById("zoomValue").textContent=this.value+'%'">
+      <input id="zoom" type="range" min="80" max="125" step="5" value="100" oninput="document.getElementById('zoomValue').textContent=this.value+'%'">
       <p class="help">Adjusts the game's page scale inside the WebView.</p>
     </div>
     <div class="setting">
