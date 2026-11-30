@@ -9,7 +9,7 @@ import webview
 GAME_URL = "https://arafatqhassan-glitch.github.io/minedust/"
 DEFAULT_SETTINGS = {
     "zoom": 100,
-    "loading": "balanced",
+    "window_size": "1280x720",
     "clear_cache": True,
 }
 
@@ -27,8 +27,8 @@ def read_settings():
         result = dict(DEFAULT_SETTINGS)
         result.update(data)
         result["zoom"] = max(80, min(125, int(result["zoom"])))
-        if result["loading"] not in ("fast", "balanced", "data"):
-            result["loading"] = "balanced"
+        if result["window_size"] not in ("1280x720", "1600x900", "1920x1080"):
+            result["window_size"] = "1280x720"
         result["clear_cache"] = bool(result["clear_cache"])
         return result
     except Exception:
@@ -47,8 +47,8 @@ class LauncherApi:
         if isinstance(settings, dict):
             current.update(settings)
         current["zoom"] = max(80, min(125, int(current["zoom"])))
-        if current["loading"] not in ("fast", "balanced", "data"):
-            current["loading"] = "balanced"
+        if current["window_size"] not in ("1280x720", "1600x900", "1920x1080"):
+            current["window_size"] = "1280x720"
         current["clear_cache"] = bool(current["clear_cache"])
         settings_path().write_text(json.dumps(current, indent=2), encoding="utf-8")
         return {
@@ -72,6 +72,12 @@ class LauncherApi:
             return {"ok": False, "message": "Could not reach MineDust: %s" % exc}
 
     def play_game(self):
+        size = read_settings()["window_size"]
+        width, height = (int(part) for part in size.split("x"))
+        try:
+            self.window.resize(width, height)
+        except Exception:
+            pass
         self.window.load_url(GAME_URL)
         return {"ok": True}
 
@@ -133,13 +139,13 @@ input[type=range]{width:100%;margin:16px 0 0;accent-color:#d0d3d8}select{margin-
       <p class="help">Adjusts the game's page scale inside the WebView.</p>
     </div>
     <div class="setting">
-      <label for="loading">Loading preference</label>
-      <select id="loading">
-        <option value="fast">Fast start — open the game immediately</option>
-        <option value="balanced">Balanced — recommended</option>
-        <option value="data">Data saver — conservative startup</option>
+      <label for="windowSize">Game window size</label>
+      <select id="windowSize">
+        <option value="1280x720">1280 × 720 — recommended</option>
+        <option value="1600x900">1600 × 900</option>
+        <option value="1920x1080">1920 × 1080</option>
       </select>
-      <p class="help">This changes launcher startup preference only. Actual streaming speed depends on your internet connection and the game server.</p>
+      <p class="help">Network streaming speed cannot be increased by the client setting; it depends on your internet connection and the game server. Use Test MineDust Plus to check reachability.</p>
     </div>
     <div class="setting">
       <label>Cache behavior</label>
@@ -156,11 +162,11 @@ function openSettings(){document.getElementById("overlay").classList.add("show")
 function closeSettings(){document.getElementById("overlay").classList.remove("show");}
 function setStatus(text){statusEl.textContent=text;}
 async function loadSettings(){
- try{current=await window.pywebview.api.get_settings();document.getElementById("zoom").value=current.zoom;document.getElementById("zoomValue").textContent=current.zoom+"%";document.getElementById("loading").value=current.loading;document.getElementById("clearCache").checked=current.clear_cache;}
+ try{current=await window.pywebview.api.get_settings();document.getElementById("zoom").value=current.zoom;document.getElementById("zoomValue").textContent=current.zoom+"%";document.getElementById("windowSize").value=current.window_size;document.getElementById("clearCache").checked=current.clear_cache;}
  catch(e){}
 }
 async function saveSettings(){
- current={zoom:Number(document.getElementById("zoom").value),loading:document.getElementById("loading").value,clear_cache:document.getElementById("clearCache").checked};
+ current={zoom:Number(document.getElementById("zoom").value),window_size:document.getElementById("windowSize").value,clear_cache:document.getElementById("clearCache").checked};
  try{const r=await window.pywebview.api.save_settings(current);setStatus(r.message);closeSettings();}
  catch(e){setStatus("Could not save settings: "+e);}
 }
