@@ -129,7 +129,7 @@ input[type=range]{width:100%;margin:16px 0 0;accent-color:#d0d3d8}select{margin-
     <div class="modal-head"><h2>Settings</h2><button class="close" onclick="closeSettings()">×</button></div>
     <div class="setting">
       <label for="zoom">WebView zoom <span id="zoomValue">100%</span></label>
-      <input id="zoom" type="range" min="80" max="125" step="5" value="100" oninput="zoomValue.textContent=this.value+'%'">
+      <input id="zoom" type="range" min="80" max="125" step="5" value="100" oninput="document.getElementById("zoomValue").textContent=this.value+'%'">
       <p class="help">Adjusts the game's page scale inside the WebView.</p>
     </div>
     <div class="setting">
@@ -156,11 +156,11 @@ function openSettings(){document.getElementById("overlay").classList.add("show")
 function closeSettings(){document.getElementById("overlay").classList.remove("show");}
 function setStatus(text){statusEl.textContent=text;}
 async function loadSettings(){
- try{current=await window.pywebview.api.get_settings();zoom.value=current.zoom;zoomValue.textContent=current.zoom+"%";loading.value=current.loading;clearCache.checked=current.clear_cache;}
+ try{current=await window.pywebview.api.get_settings();document.getElementById("zoom").value=current.zoom;document.getElementById("zoomValue").textContent=current.zoom+"%";document.getElementById("loading").value=current.loading;document.getElementById("clearCache").checked=current.clear_cache;}
  catch(e){}
 }
 async function saveSettings(){
- current={zoom:Number(zoom.value),loading:loading.value,clear_cache:clearCache.checked};
+ current={zoom:Number(document.getElementById("zoom").value),loading:document.getElementById("loading").value,clear_cache:document.getElementById("clearCache").checked};
  try{const r=await window.pywebview.api.save_settings(current);setStatus(r.message);closeSettings();}
  catch(e){setStatus("Could not save settings: "+e);}
 }
@@ -182,17 +182,18 @@ window.addEventListener("pywebviewready",loadSettings);
 
 def main():
     settings = read_settings()
+    api = LauncherApi(None)
     window = webview.create_window(
         "MineDust Plus",
         html=HTML,
-        js_api=LauncherApi(None),
+        js_api=api,
         width=1100,
         height=700,
         min_size=(760, 500),
         background_color="#24262a",
         text_select=False,
     )
-    window._js_api.window = window
+    api.window = window
 
     def apply_game_zoom():
         try:
