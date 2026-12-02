@@ -1,0 +1,33 @@
+Categories:
+  - Games
+License: MIT
+AuthorName: arafatqhassan-glitch
+WebSite: https://arafatqhassan-glitch.github.io/minedust/
+SourceCode: https://github.com/arafatqhassan-glitch/minedust-plus
+IssueTracker: https://github.com/arafatqhassan-glitch/minedust-plus/issues
+
+AutoName: minedust-plus
+Summary: Official MineDust client that streams the game in a WebView
+Description:
+  Official MineDust client for Android.
+  .
+  Streams the MineDust game website directly inside an embedded WebView, without opening a separate browser.
+  .
+  The Android app uses Android WebView. The Windows desktop client uses Python with pywebview.
+  .
+  Early-stage client; performance and compatibility may vary by device, connection, and game website.
+.
+
+RepoType: git
+Repo: https://github.com/arafatqhassan-glitch/minedust-plus.git
+
+Builds:
+  - versionName: 1.0.2
+    versionCode: 1000002
+    commit: 41f69afc2f5c57ff7feddce341929a25b4ee8af1
+    subdir: android
+    gradle:
+      - assembleDebug
+
+AutoUpdateMode: None
+UpdateCheckMode: None
