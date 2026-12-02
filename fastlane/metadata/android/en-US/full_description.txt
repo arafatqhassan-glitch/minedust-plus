@@ -1,0 +1,13 @@
+Official MineDust client for Android.
+
+Streams the MineDust game website directly inside an embedded WebView, so you can play without opening a separate browser.
+
+Features:
+• Minimal launcher with a Play button
+• Settings for WebView zoom and cache
+• Optional temporary import of a custom index.html for the current app session
+• Fullscreen landscape gameplay
+
+The Android app uses Android WebView. The Windows desktop client uses Python with pywebview.
+
+This is an early-stage client; performance and compatibility may vary depending on your device, connection, and the game website.
