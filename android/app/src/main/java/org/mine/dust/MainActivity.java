@@ -2,12 +2,13 @@ package org.mine.dust;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -28,12 +29,17 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import android.os.Build;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private WebView webView;
     private FrameLayout root;
-    private TextView status;
+    private String importedHtml; // memory-only: cleared automatically when app process restarts
+    private String importedBaseUrl;
+    private static final int REQUEST_IMPORT_HTML = 4107;
     private static final String GAME_URL = "https://arafatqhassan-glitch.github.io/minedust/";
     private static final String CONNECTION_ERROR_URL = "file:///android_asset/connection_error.html";
     private static final String PREFS = "minedust_plus_settings";
@@ -43,14 +49,44 @@ public final class MainActivity extends Activity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        applyImmersiveMode();
         showLauncher();
+    }
+
+    private void applyImmersiveMode() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private TextView text(String value, int size, int color, boolean bold) {
+    private GradientDrawable rounded(int color, int radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radiusDp));
+        return drawable;
+    }
+
+    private TextView iconButton(String glyph, String description, int size) {
+        TextView v = new TextView(this);
+        v.setText(glyph);
+        v.setTextSize(size);
+        v.setTextColor(Color.rgb(224, 226, 230));
+        v.setGravity(Gravity.CENTER);
+        v.setContentDescription(description);
+        v.setFocusable(true);
+        v.setBackground(rounded(Color.rgb(44, 46, 50), 18));
+        return v;
+    }
+
+    private TextView label(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
@@ -59,96 +95,49 @@ public final class MainActivity extends Activity {
         return t;
     }
 
-    private Button button(String label, int bg, int fg) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextSize(14);
-        b.setAllCaps(false);
-        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        b.setTextColor(fg);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
-        return b;
-    }
-
     private void showLauncher() {
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();
             webView = null;
         }
+
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(32, 34, 37));
+        root.setBackgroundColor(Color.rgb(29, 30, 33));
 
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(24), dp(20), dp(24), dp(20));
-        root.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        TextView brand = label("minedust-plus", 20, Color.rgb(230, 232, 235), true);
+        brand.setLetterSpacing(-0.02f);
+        FrameLayout.LayoutParams brandLp = new FrameLayout.LayoutParams(-2, dp(58), Gravity.TOP | Gravity.LEFT);
+        brandLp.leftMargin = dp(28);
+        brandLp.topMargin = dp(14);
+        root.addView(brand, brandLp);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = text("M  MineDust Plus", 20, Color.rgb(240, 241, 244), true);
-        header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        Button settings = button("⚙ Settings", Color.rgb(48, 50, 54), Color.rgb(230, 232, 236));
-        header.addView(settings);
-        page.addView(header);
-
-        View line = new View(this);
-        line.setBackgroundColor(Color.rgb(62, 64, 69));
-        LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(-1, dp(1));
-        lineLp.topMargin = dp(16);
-        page.addView(line, lineLp);
-
-        LinearLayout center = new LinearLayout(this);
-        center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER);
-        page.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        TextView eyebrow = text("YOUR GAME. YOUR WORLD.", 12, Color.rgb(174, 178, 186), true);
-        eyebrow.setLetterSpacing(0.16f);
-        center.addView(eyebrow);
-
-        TextView title = text("MineDust Plus", 38, Color.rgb(236, 238, 241), true);
-        title.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
-        titleLp.topMargin = dp(12);
-        center.addView(title, titleLp);
-
-        TextView desc = text("A simple game launcher. Press Play when you're ready to jump in.", 15,
-                Color.rgb(174, 178, 186), false);
-        desc.setGravity(Gravity.CENTER);
-        desc.setMaxWidth(dp(480));
-        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, -2);
-        descLp.topMargin = dp(10);
-        center.addView(desc, descLp);
-
-        status = text("Ready to launch", 13, Color.rgb(145, 149, 157), false);
-        status.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
-        statusLp.topMargin = dp(20);
-        center.addView(status, statusLp);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        Button test = button("Test MineDust Plus", Color.rgb(48, 50, 54), Color.rgb(229, 231, 235));
-        Button play = button("▶   PLAY", Color.rgb(207, 211, 217), Color.rgb(31, 33, 36));
-        actions.addView(test);
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-2, -2);
-        playLp.leftMargin = dp(10);
-        actions.addView(play, playLp);
-        page.addView(actions);
-
+        TextView settings = iconButton("⚙", "Settings", 25);
+        FrameLayout.LayoutParams settingsLp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.TOP | Gravity.RIGHT);
+        settingsLp.rightMargin = dp(24);
+        settingsLp.topMargin = dp(18);
+        root.addView(settings, settingsLp);
         settings.setOnClickListener(v -> showSettings());
-        test.setOnClickListener(v -> testWebsite());
+
+        TextView play = iconButton("▶", "Play", 23);
+        play.setTextColor(Color.rgb(31, 32, 35));
+        play.setBackground(rounded(Color.rgb(205, 208, 213), 28));
+        FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams(dp(68), dp(68), Gravity.BOTTOM | Gravity.RIGHT);
+        playLp.rightMargin = dp(28);
+        playLp.bottomMargin = dp(28);
+        root.addView(play, playLp);
         play.setOnClickListener(v -> launchGame());
+
         setContentView(root);
+        applyImmersiveMode();
     }
 
     private void showSettings() {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(22), dp(10), dp(22), dp(6));
+        content.setPadding(dp(20), dp(8), dp(20), dp(8));
 
-        TextView zoomLabel = text("WebView zoom: " + getPrefs().getInt("zoom", 100) + "%", 15,
+        TextView zoomLabel = label("WebView zoom: " + getPrefs().getInt("zoom", 100) + "%", 15,
                 Color.WHITE, true);
         content.addView(zoomLabel);
         SeekBar zoom = new SeekBar(this);
@@ -168,25 +157,39 @@ public final class MainActivity extends Activity {
         clear.setTextColor(Color.WHITE);
         clear.setChecked(getPrefs().getBoolean("clear_cache", true));
         LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(-1, -2);
-        checkLp.topMargin = dp(12);
+        checkLp.topMargin = dp(10);
         content.addView(clear, checkLp);
 
-        TextView note = text("Cache clearing can make the first load slower. Streaming speed depends on your internet connection and the game server.", 12,
-                Color.rgb(174, 178, 186), false);
-        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
-        noteLp.topMargin = dp(8);
-        content.addView(note, noteLp);
+        Button importButton = new Button(this);
+        importButton.setText("+  Import index.html");
+        importButton.setAllCaps(false);
+        importButton.setTextColor(Color.rgb(235, 237, 240));
+        importButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(53, 55, 60)));
+        LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(-1, -2);
+        importLp.topMargin = dp(14);
+        content.addView(importButton, importLp);
+        importButton.setOnClickListener(v -> {
+            // Save current settings before opening the document picker.
+            getPrefs().edit().putInt("zoom", zoom.getProgress() + 80)
+                    .putBoolean("clear_cache", clear.isChecked()).apply();
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("text/html");
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            try {
+                startActivityForResult(pick, REQUEST_IMPORT_HTML);
+            } catch (Exception e) {
+                Toast.makeText(this, "Unable to open HTML file picker", Toast.LENGTH_LONG).show();
+            }
+        });
 
         new AlertDialog.Builder(this)
-                .setTitle("MineDust Plus Settings")
+                .setTitle("Settings")
                 .setView(content)
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton("Close", null)
                 .setPositiveButton("Save", (dialog, which) -> {
-                    getPrefs().edit()
-                            .putInt("zoom", zoom.getProgress() + 80)
-                            .putBoolean("clear_cache", clear.isChecked())
-                            .apply();
-                    Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
+                    getPrefs().edit().putInt("zoom", zoom.getProgress() + 80)
+                            .putBoolean("clear_cache", clear.isChecked()).apply();
                 })
                 .show();
     }
@@ -195,29 +198,45 @@ public final class MainActivity extends Activity {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
 
-    private void testWebsite() {
-        if (status != null) status.setText("Checking MineDust website…");
-        new Thread(() -> {
-            String message;
-            try {
-                java.net.HttpURLConnection connection = (java.net.HttpURLConnection)
-                        new java.net.URL(GAME_URL).openConnection();
-                connection.setConnectTimeout(10000);
-                connection.setReadTimeout(10000);
-                connection.setRequestMethod("GET");
-                int code = connection.getResponseCode();
-                message = (code >= 200 && code < 400)
-                        ? "MineDust website is reachable."
-                        : "Website returned HTTP " + code;
-                connection.disconnect();
-            } catch (Exception e) {
-                message = "Could not connect to MineDust.";
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_HTML || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            String html = readHtml(uri);
+            Matcher matcher = Pattern.compile("(?is)<title\\b[^>]*>(.*?)</title>").matcher(html);
+            if (!matcher.find()) {
+                Toast.makeText(this, "HTML needs a <title>minedust</title> tag.", Toast.LENGTH_LONG).show();
+                return;
             }
-            final String result = message;
-            runOnUiThread(() -> {
-                if (status != null) status.setText(result);
-            });
-        }).start();
+            String title = matcher.group(1).replaceAll("(?is)<[^>]*>", "").replace("&nbsp;", " ").trim();
+            title = title.replaceAll("\\s+", " ");
+            if (!"minedust".equals(title)) {
+                Toast.makeText(this, "Import rejected: the page title must be exactly minedust.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            importedHtml = html;
+            importedBaseUrl = uri.toString();
+            Toast.makeText(this, "Custom index.html imported for this session. Press Play to run it.", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not read this HTML file.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String readHtml(Uri uri) throws Exception {
+        try (InputStream input = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (input == null) throw new IllegalStateException("No file stream");
+            byte[] buffer = new byte[8192];
+            int count;
+            int total = 0;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > 10 * 1024 * 1024) throw new IllegalStateException("HTML file too large");
+                output.write(buffer, 0, count);
+            }
+            return output.toString("UTF-8");
+        }
     }
 
     private void launchGame() {
@@ -243,13 +262,14 @@ public final class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (url != null && url.startsWith(GAME_URL) && !url.contains("client_cache_cleaned=1")) {
+                if (importedHtml == null && url != null && url.startsWith(GAME_URL)
+                        && !url.contains("client_cache_cleaned=1")) {
                     String cleanup = "(async function(){try{if('serviceWorker'in navigator){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));}if(window.caches&&caches.keys){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}const u=new URL(location.href);u.searchParams.set('client_cache_cleaned','1');location.replace(u.toString());})();";
                     view.evaluateJavascript(cleanup, null);
                 }
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
+                if (request.isForMainFrame() && importedHtml == null) {
                     view.stopLoading();
                     view.loadUrl(CONNECTION_ERROR_URL);
                 }
@@ -257,7 +277,13 @@ public final class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
-        webView.loadUrl(GAME_URL + "?client_refresh=" + System.currentTimeMillis());
+        applyImmersiveMode();
+
+        if (importedHtml != null) {
+            webView.loadDataWithBaseURL(importedBaseUrl, importedHtml, "text/html", "UTF-8", null);
+        } else {
+            webView.loadUrl(GAME_URL + "?client_refresh=" + System.currentTimeMillis());
+        }
     }
 
     @Override public void onBackPressed() {
@@ -268,7 +294,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        applyImmersiveMode();
         if (webView != null) webView.onResume();
+    }
+
+    @Override protected void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyImmersiveMode();
     }
 
     @Override protected void onPause() {
