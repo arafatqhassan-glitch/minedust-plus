@@ -27,7 +27,7 @@ Builds:
     commit: 41f69afc2f5c57ff7feddce341929a25b4ee8af1
     subdir: android
     gradle:
-      - assembleDebug
+      - yes
 
 AutoUpdateMode: None
 UpdateCheckMode: None
