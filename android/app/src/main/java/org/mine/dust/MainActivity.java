@@ -298,7 +298,7 @@ public final class MainActivity extends Activity {
         if (webView != null) webView.onResume();
     }
 
-    @Override protected void onWindowFocusChanged(boolean hasFocus) {
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) applyImmersiveMode();
     }
