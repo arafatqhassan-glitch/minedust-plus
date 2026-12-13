@@ -103,6 +103,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Build universal Android App Bundle
+        if: matrix.abi == 'arm64-v8a'
+        env:
+          TARGET_ABI: all
+        run: |
+          gradle --no-daemon --stacktrace -p android bundleDebug
+          mkdir -p output
+          test -f android/app/build/outputs/bundle/debug/app-debug.aab
+          cp android/app/build/outputs/bundle/debug/app-debug.aab output/minedust-plus-debug.aab
+
+      - name: Upload Android App Bundle
+        if: matrix.abi == 'arm64-v8a'
+        uses: actions/upload-artifact@v4
+        with:
+          name: minedust-plus-aab
+          path: output/minedust-plus-debug.aab
+          if-no-files-found: error
+          retention-days: 30
+
   collect:
     name: Collect all APKs
     needs: build
